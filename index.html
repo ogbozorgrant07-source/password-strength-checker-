@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Password Strength Checker</title>
+
+  <style>
+    *{
+      margin:0;
+      padding:0;
+      box-sizing:border-box;
+      font-family: "Poppins", sans-serif;
+    }
+
+    body{
+      height:100vh;
+      display:flex;
+      justify-content:center;
+      align-items:center;
+      overflow:hidden;
+      background: radial-gradient(circle at top, #0b0f2e, #000);
+      color:white;
+    }
+
+    canvas{
+      position:absolute;
+      top:0;
+      left:0;
+      width:100%;
+      height:100%;
+      z-index:0;
+      opacity:0.25;
+    }
+
+    .card{
+      position:relative;
+      z-index:2;
+      width:440px;
+      padding:30px;
+      border-radius:20px;
+      background: rgba(255,255,255,0.08);
+      backdrop-filter: blur(20px);
+      border: 1px solid rgba(255,255,255,0.2);
+      box-shadow: 0 0 50px rgba(0,247,255,0.12);
+      animation: float 3s ease-in-out infinite;
+    }
+
+    @keyframes float{
+      0%,100%{ transform: translateY(0px); }
+      50%{ transform: translateY(-10px); }
+    }
+
+    h1{
+      font-size:22px;
+      text-align:center;
+      margin-bottom:8px;
+      letter-spacing:1px;
+      background: linear-gradient(90deg, #ff4ecd, #00f7ff);
+      -webkit-background-clip:text;
+      -webkit-text-fill-color:transparent;
+    }
+
+    p{
+      text-align:center;
+      font-size:13px;
+      opacity:0.8;
+      margin-bottom:20px;
+    }
+
+    .input-box{
+      position:relative;
+      margin-bottom:15px;
+    }
+
+    input{
+      width:100%;
+      padding:14px 45px 14px 14px;
+      border:none;
+      outline:none;
+      border-radius:12px;
+      background: rgba(0,0,0,0.45);
+      color:white;
+      font-size:14px;
+      border: 1px solid rgba(255,255,255,0.15);
+      transition:0.3s;
+    }
+
+    input:focus{
+      border: 1px solid rgba(0,247,255,0.8);
+      box-shadow: 0 0 20px rgba(0,247,255,0.2);
+    }
+
+    .toggle{
+      position:absolute;
+      right:12px;
+      top:50%;
+      transform:translateY(-50%);
+      cursor:pointer;
+      font-size:16px;
+      opacity:0.8;
+      transition:0.2s;
+      user-select:none;
+    }
+
+    .toggle:hover{
+      opacity:1;
+      transform:translateY(-50%) scale(1.1);
+    }
+
+    .strength-container{
+      margin-top:10px;
+    }
+
+    .strength-bar{
+      width:100%;
+      height:12px;
+      background: rgba(255,255,255,0.1);
+      border-radius:20px;
+      overflow:hidden;
+      margin-top:8px;
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+
+    .strength-fill{
+      height:100%;
+      width:0%;
+      border-radius:20px;
+      transition:0.35s ease;
+      position:relative;
+      animation: glowMove 1.4s infinite linear;
+    }
+
+    @keyframes glowMove{
+      0%{ filter: brightness(1); }
+      50%{ filter: brightness(1.6); }
+      100%{ filter: brightness(1); }
+    }
+
+    .strength-text{
+      margin-top:10px;
+      font-size:13px;
+      font-weight:600;
+      text-align:center;
+      letter-spacing:0.5px;
+    }
+
+    .score{
+      margin-top:10px;
+      font-size:12px;
+      text-align:center;
+      opacity:0.85;
+    }
+
+    .warning{
+      margin-top:10px;
+      font-size:12px;
+      text-align:center;
+      padding:8px;
+      border-radius:10px;
+      background: rgba(255,0,0,0.15);
+      border: 1px solid rgba(255,0,0,0.25);
+      display:none;
+    }
+
+    ul{
+      margin-top:18px;
+      list-style:none;
+      font-size:13px;
+      line-height:1.9;
+    }
+
+    ul li{
+      display:flex;
+      align-items:center;
+      gap:8px;
+      opacity:0.75;
+      transition:0.2s;
+    }
+
+    ul li span{
+      display:inline-block;
+      width:18px;
+      height:18px;
+      border-radius:50%;
+      border:1px solid rgba(255,255,255,0.3);
+      text-align:center;
+      font-size:12px;
+      line-height:18px;
+      color:white;
+      transition:0.3s;
+      user-select:none;
+    }
+
+    ul li.valid{
+      opacity:1;
+      color:#00ff99;
+    }
+
+    ul li.valid span{
+      background:#00ff99;
+      border:none;
+      color:black;
+      font-weight:bold;
+    }
+
+    .shake{
+      animation: shake 0.35s;
+    }
+
+    @keyframes shake{
+      0%{ transform: translateX(0); }
+      25%{ transform: translateX(-7px); }
+      50%{ transform: translateX(7px); }
+      75%{ transform: translateX(-7px); }
+      100%{ transform: translateX(0); }
+    }
+
+    .btn-row{
+      display:flex;
+      gap:10px;
+      margin-top:18px;
+    }
+
+    button{
+      flex:1;
+      padding:13px;
+      border:none;
+      border-radius:14px;
+      font-size:13px;
+      font-weight:600;
+      cursor:pointer;
+      background: linear-gradient(90deg, #ff4ecd, #00f7ff);
+      color:black;
+      transition:0.3s;
+      box-shadow: 0 0 25px rgba(0,247,255,0.12);
+    }
+
+    button:hover{
+      transform: scale(1.04);
+      box-shadow: 0 0 40px rgba(0,247,255,0.2);
+    }
+
+    .secondary{
+      background: rgba(255,255,255,0.12);
+      color:white;
+      border: 1px solid rgba(255,255,255,0.18);
+    }
+
+    .secondary:hover{
+      background: rgba(255,255,255,0.2);
+    }
+
+    .footer{
+      margin-top:18px;
+      text-align:center;
+      font-size:12px;
+      opacity:0.6;
+    }
+
+    .footer b{
+      color:#00f7ff;
+    }
+
+    /* NEON CONFETTI SPARKS */
+    .spark{
+      position:absolute;
+      width:8px;
+      height:8px;
+      border-radius:50%;
+      background: white;
+      animation: sparkFly 2.2s linear forwards;
+      pointer-events:none;
+      z-index:999;
+      box-shadow: 0 0 20px rgba(0,247,255,0.8);
+    }
+
+    @keyframes sparkFly{
+      0%{
+        transform: translateY(0) scale(0.8);
+        opacity:1;
+      }
+      100%{
+        transform: translateY(-420px) scale(1.6);
+        opacity:0;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <canvas id="matrix"></canvas>
+
+  <div class="card" id="card">
+    <h1>🔐 Password Strength Checker</h1>
+    <p>Real-time password strength checker with hacker neon & glass UI vibes 🔥</p>
+
+    <div class="input-box">
+      <input type="password" id="password" placeholder="Enter password..." />
+      <div class="toggle" id="toggle">👁️</div>
+    </div>
+
+    <div class="strength-container">
+      <div class="strength-bar">
+        <div class="strength-fill" id="strengthFill"></div>
+      </div>
+      <div class="strength-text" id="strengthText">Type a password...</div>
+      <div class="score" id="scoreText">Security Score: 0/100</div>
+      <div class="warning" id="warningBox">⚠️ This password is too common. Hackers can guess it easily.</div>
+    </div>
+
+    <ul>
+      <li id="length"><span>✖</span> Minimum 8 characters</li>
+      <li id="upper"><span>✖</span> At least 1 uppercase letter</li>
+      <li id="lower"><span>✖</span> At least 1 lowercase letter</li>
+      <li id="number"><span>✖</span> At least 1 number</li>
+      <li id="symbol"><span>✖</span> At least 1 symbol (!@#$...)</li>
+    </ul>
+
+    <div class="btn-row">
+      <button id="generateBtn">Generate 🔥</button>
+      <button class="secondary" id="copyBtn">Copy 📋</button>
+    </div>
+
+    <div class="btn-row">
+      <button id="checkBtn">Check Password 🚀</button>
+    </div>
+
+    <div class="footer">
+      Built by <b>Grant.dev</b> 💀🔥
+    </div>
+  </div>
+
+<script>
+  /* MATRIX BACKGROUND */
+  const canvas = document.getElementById("matrix");
+  const ctx = canvas.getContext("2d");
+
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+
+  const letters = "01ABCDEFGHIJKLMNOPQRSTUVWXYZ#$%&@";
+  const fontSize = 16;
+  const columns = canvas.width / fontSize;
+
+  const drops = [];
+  for (let x = 0; x < columns; x++) drops[x] = 1;
+
+  function drawMatrix() {
+    ctx.fillStyle = "rgba(0, 0, 0, 0.08)";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    ctx.fillStyle = "#00ff99";
+    ctx.font = fontSize + "px monospace";
+
+    for (let i = 0; i < drops.length; i++) {
+      const text = letters[Math.floor(Math.random() * letters.length)];
+      ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+
+      if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) {
+        drops[i] = 0;
+      }
+      drops[i]++;
+    }
+  }
+
+  setInterval(drawMatrix, 40);
+
+  window.addEventListener("resize", () => {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  });
+
+  /* PASSWORD CHECKER */
+  const password = document.getElementById("password");
+  const strengthFill = document.getElementById("strengthFill");
+  const strengthText = document.getElementById("strengthText");
+  const scoreText = document.getElementById("scoreText");
+  const warningBox = document.getElementById("warningBox");
+  const card = document.getElementById("card");
+
+  const lengthCheck = document.getElementById("length");
+  const upperCheck = document.getElementById("upper");
+  const lowerCheck = document.getElementById("lower");
+  const numberCheck = document.getElementById("number");
+  const symbolCheck = document.getElementById("symbol");
+
+  const commonPasswords = [
+    "password", "123456", "12345678", "qwerty", "admin",
+    "letmein", "welcome", "iloveyou", "000000", "111111",
+    "123123", "abcdef", "football", "monkey"
+  ];
+
+  function setValid(element, isValid) {
+    if (isValid) {
+      element.classList.add("valid");
+      element.querySelector("span").textContent = "✔";
+    } else {
+      element.classList.remove("valid");
+      element.querySelector("span").textContent = "✖";
+    }
+  }
+
+  function createSparks() {
+    for (let i = 0; i < 30; i++) {
+      const spark = document.createElement("div");
+      spark.classList.add("spark");
+
+      spark.style.left = (window.innerWidth / 2 + (Math.random() * 200 - 100)) + "px";
+      spark.style.top = (window.innerHeight / 2 + 150) + "px";
+
+      spark.style.width = (6 + Math.random() * 10) + "px";
+      spark.style.height = spark.style.width;
+
+      spark.style.background = `hsl(${Math.random() * 360}, 100%, 70%)`;
+      spark.style.boxShadow = `0 0 25px hsl(${Math.random() * 360}, 100%, 70%)`;
+
+      document.body.appendChild(spark);
+
+      setTimeout(() => spark.remove(), 2200);
+    }
+  }
+
+  function calculateScore(val) {
+    let score = 0;
+
+    if (val.length >= 8) score += 20;
+    if (val.length >= 12) score += 10;
+    if (/[A-Z]/.test(val)) score += 15;
+    if (/[a-z]/.test(val)) score += 15;
+    if (/[0-9]/.test(val)) score += 15;
+    if (/[^A-Za-z0-9]/.test(val)) score += 20;
+
+    if (val.length > 0 && commonPasswords.includes(val.toLowerCase())) score -= 35;
+
+    if (score > 100) score = 100;
+    if (score < 0) score = 0;
+
+    return score;
+  }
+
+  function updateStrength() {
+    const val = password.value;
+
+    const hasLength = val.length >= 8;
+    const hasUpper = /[A-Z]/.test(val);
+    const hasLower = /[a-z]/.test(val);
+    const hasNumber = /[0-9]/.test(val);
+    const hasSymbol = /[^A-Za-z0-9]/.test(val);
+
+    setValid(lengthCheck, hasLength);
+    setValid(upperCheck, hasUpper);
+    setValid(lowerCheck, hasLower);
+    setValid(numberCheck, hasNumber);
+    setValid(symbolCheck, hasSymbol);
+
+    const score = calculateScore(val);
+    scoreText.innerHTML = `Security Score: <b>${score}</b>/100`;
+
+    if (val.length > 0 && commonPasswords.includes(val.toLowerCase())) {
+      warningBox.style.display = "block";
+    } else {
+      warningBox.style.display = "none";
+    }
+
+    strengthFill.style.width = score + "%";
+
+    if (val.length === 0) {
+      strengthText.innerHTML = "Type a password...";
+      strengthFill.style.width = "0%";
+      strengthFill.style.background = "transparent";
+      return;
+    }
+
+    if (score <= 35) {
+      strengthText.innerHTML = "😬 Weak Password";
+      strengthFill.style.background = "linear-gradient(90deg, #ff0000, #ff4e4e)";
+      strengthFill.style.boxShadow = "0 0 18px rgba(255,0,0,0.4)";
+    }
+    else if (score <= 65) {
+      strengthText.innerHTML = "😐 Medium Password";
+      strengthFill.style.background = "linear-gradient(90deg, #ffaa00, #ffdd55)";
+      strengthFill.style.boxShadow = "0 0 18px rgba(255,170,0,0.4)";
+    }
+    else if (score <= 85) {
+      strengthText.innerHTML = "😈 Strong Password";
+      strengthFill.style.background = "linear-gradient(90deg, #00f7ff, #00ff99)";
+      strengthFill.style.boxShadow = "0 0 22px rgba(0,247,255,0.5)";
+    }
+    else {
+      strengthText.innerHTML = "🔥 VERY STRONG (Bank Level)";
+      strengthFill.style.background = "linear-gradient(90deg, #ff4ecd, #00f7ff)";
+      strengthFill.style.boxShadow = "0 0 30px rgba(255,78,205,0.5)";
+    }
+  }
+
+  password.addEventListener("input", updateStrength);
+
+  /* SHOW/HIDE */
+  const toggle = document.getElementById("toggle");
+  toggle.addEventListener("click", () => {
+    if (password.type === "password") {
+      password.type = "text";
+      toggle.textContent = "🙈";
+    } else {
+      password.type = "password";
+      toggle.textContent = "👁️";
+    }
+  });
+
+  /* GENERATE PASSWORD */
+  function generatePassword() {
+    const upper = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    const lower = "abcdefghijklmnopqrstuvwxyz";
+    const nums = "0123456789";
+    const symbols = "!@#$%^&*()_+-=[]{}|;:,.<>?";
+
+    const all = upper + lower + nums + symbols;
+
+    let pass = "";
+    pass += upper[Math.floor(Math.random() * upper.length)];
+    pass += lower[Math.floor(Math.random() * lower.length)];
+    pass += nums[Math.floor(Math.random() * nums.length)];
+    pass += symbols[Math.floor(Math.random() * symbols.length)];
+
+    for (let i = 0; i < 10; i++) {
+      pass += all[Math.floor(Math.random() * all.length)];
+    }
+
+    return pass.split("").sort(() => Math.random() - 0.5).join("");
+  }
+
+  document.getElementById("generateBtn").addEventListener("click", () => {
+    password.value = generatePassword();
+    updateStrength();
+  });
+
+  /* COPY PASSWORD */
+  document.getElementById("copyBtn").addEventListener("click", async () => {
+    if (password.value.trim() === "") {
+      strengthText.innerHTML = "⚠️ Nothing to copy bro 😭";
+      return;
+    }
+
+    try {
+      await navigator.clipboard.writeText(password.value);
+      strengthText.innerHTML = "📋 Copied to clipboard!";
+      createSparks();
+    } catch {
+      strengthText.innerHTML = "❌ Copy failed (browser blocked it)";
+    }
+  });
+
+  /* CHECK BUTTON */
+  document.getElementById("checkBtn").addEventListener("click", () => {
+    const val = password.value;
+    const score = calculateScore(val);
+
+    if (score < 70) {
+      card.classList.add("shake");
+      setTimeout(() => card.classList.remove("shake"), 400);
+      strengthText.innerHTML = "❌ Too weak. Upgrade it 😭";
+    } else {
+      strengthText.innerHTML = "✅ Password Accepted 🔥";
+      createSparks();
+    }
+  });
+
+  updateStrength();
+</script>
+
+</body>
+</html>
